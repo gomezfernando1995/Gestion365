@@ -17,7 +17,6 @@ import {
   ChevronDoubleLeftIcon,
   ChevronDoubleRightIcon
 } from "@heroicons/react/24/solid";
-import { Mail } from 'lucide-react';
 import { useMailbox } from '../hooks/useMailBox';
 import { logout } from '../services/authService';
 import Logo from './../assets/logo.png';
