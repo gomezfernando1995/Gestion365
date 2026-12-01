@@ -88,7 +88,7 @@ export function ModalModifyEstablishment({
             if (onSubmitSuccess) {
                 onSubmitSuccess();
             }
-
+            window.location.reload()
         } catch (err: any) {
             console.error("Error al actualizar establecimiento:", err);
             setError(err.message || "Ocurrió un error al actualizar el establecimiento.");

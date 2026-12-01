@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
+  InboxStackIcon,
   BuildingOffice2Icon,
   HomeIcon,
   ChartBarIcon,
@@ -16,6 +17,8 @@ import {
   ChevronDoubleLeftIcon,
   ChevronDoubleRightIcon
 } from "@heroicons/react/24/solid";
+import { Mail } from 'lucide-react';
+import { useMailbox } from '../hooks/useMailBox';
 import { logout } from '../services/authService';
 import Logo from './../assets/logo.png';
 import { firstLetter, textOrganic } from '../utils/textFormat';
@@ -54,6 +57,8 @@ export default function Sidebar() {
     if (item.hidden) return false;
     return (item.roles && item.roles.includes(userRole));
   });
+
+  const { unreadCount } = useMailbox();
 
   return (
     <>
@@ -135,11 +140,11 @@ export default function Sidebar() {
                 key={item.name}
                 onClick={() => navigate(item.ruta!)}
                 title={isCollapsed ? item.name : ""}
-                className={`flex items-center gap-3 p-2.5 rounded-lg transition cursor-pointer relative group ${isActive ? "bg-gray-700 text-blue-400 font-medium" : "hover:bg-gray-700/60 text-gray-300"
+                className={`flex items-center gap-3 p-2.5 rounded-lg transition cursor-pointer relative group ${isActive ? "bg-gray-700 text-blue-400 font-xs" : "hover:bg-gray-700/60 text-gray-300"
                   }`}
               >
                 <item.icon className="h-5 w-5 shrink-0 mx-auto md:mx-0" />
-                <span className={`whitespace-nowrap transition-opacity duration-200 ${isCollapsed ? "md:hidden" : "block"}`}>
+                <span className={`text-sm whitespace-nowrap transition-opacity duration-200 ${isCollapsed ? "md:hidden" : "block"}`}>
                   {item.name}
                 </span>
 
@@ -155,24 +160,50 @@ export default function Sidebar() {
         </nav>
 
         {/* Perfil del usuario */}
-        <div className={`p-3 border-t border-gray-700 flex items-center gap-3 bg-gray-850 ${isCollapsed ? "justify-center" : ""}`}>
-          <div className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-blue-500 text-white font-bold text-xl">
-            {firstLetter(userLocalStorage?.nombre || "U")}
-          </div>
-          {!isCollapsed && (
-            <div className="flex flex-col overflow-hidden">
-              <span className="font-semibold text-white capitalize truncate text-sm">
-                {textOrganic(userLocalStorage.nombre) ?? "Usuario"}
-              </span>
-              <span className="text-xs text-gray-400 uppercase tracking-wide truncate">
-                {userLocalStorage.roles?.nombre ?? "Sin rol"}
-              </span>
+        <div
+          className={`p-3 border-t border-gray-700 flex items-center gap-3 bg-gray-850 ${isCollapsed ? "flex-col justify-center" : "justify-between"
+            }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-blue-500 text-white font-bold text-xl">
+              {firstLetter(userLocalStorage?.nombre || "U")}
             </div>
-          )}
-        </div>
+
+            {!isCollapsed && (
+              <div className="flex flex-col overflow-hidden">
+                <span className="font-semibold text-white capitalize truncate text-sm">
+                  {textOrganic(userLocalStorage?.nombre) ?? "Usuario"}
+                </span>
+                <span className="text-xs text-gray-400  tracking-wide ">
+                  {userLocalStorage?.roles?.nombre ?? "Sin rol"}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate("/mailbox")}
+            title="Buzón de mensajes"
+            className="p-2 rounded-lg text-gray-300 hover:text-white hover:bg-gray-700 transition shrink-0 cursor-pointer"
+          >
+            <div className="relative inline-flex items-center justify-center p-2 text-slate-600 hover:text-slate-900">
+              <InboxStackIcon className="w-5 h-5" />
+              {unreadCount > 0 && (
+                <span
+                  title={`${unreadCount} mensaje(s) sin abrir`}
+                  className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5"
+                >
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600 " />
+                </span>
+              )}
+            </div>
+          </button>
+        </div >
 
         {/* Botón de Cerrar sesión */}
-        <div className="p-3 border-t border-gray-700 bg-gray-900/30">
+        < div className="p-3 border-t border-gray-700 bg-gray-900/30" >
           <button
             onClick={logout}
             title={isCollapsed ? "Cerrar sesión" : ""}
@@ -190,11 +221,11 @@ export default function Sidebar() {
               </div>
             )}
           </button>
-        </div>
-      </aside>
+        </div >
+      </aside >
 
       {/* Espaciador para pantallas pequeñas */}
-      <div className="md:hidden h-14" />
+      < div className="md:hidden h-14" />
     </>
   );
 }

@@ -132,6 +132,7 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                 confirmButtonColor: "#2563eb",
                 customClass: { popup: "rounded-2xl" },
             });
+            window.location.reload()
         } catch (err) {
             Swal.fire("Error", "Error al guardar usuario en la base de datos ❌", "error");
         }

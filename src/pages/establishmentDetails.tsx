@@ -20,6 +20,7 @@ import { ModalModifyPuesto } from "../components/ModalModifyPuesto";
 import type { Station } from "../services/stationsService";
 import { ModalModifyEquipo } from "../components/ModalModifyEquipo";
 import { ModalModifyEstablishment } from "../components/ModalModifyEstablishment";
+import { ModalSendMessage } from "../components/ModalNewEmail";
 
 export default function EstablishmentDetails() {
     const navigate = useNavigate();
@@ -43,6 +44,8 @@ export default function EstablishmentDetails() {
     const [selectedSector, setSelectedSector] = useState<Sector | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
     const [activeTab, setActiveTab] = useState<string>("Historial Incidentes");
+    const [openSendMessage, setOpenSendMessage] = useState(false);
+
 
     const { id } = useParams();
     const {
@@ -169,10 +172,16 @@ export default function EstablishmentDetails() {
                                             </React.Fragment>
                                         ))}
                                     </div>
+                                    {!isAdmin&&(
+                                        <button
+                                            onClick={() => setOpenSendMessage(true)}
+                                            className="sm:mt-2 mt-6 px-4 py-2 w-[65%] text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                                            Enviar Mensaje
+                                        </button>
+                                    )
+                                    }
 
-                                    <button className="sm:mt-2 mt-6 px-4 py-2 w-[65%] text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
-                                        Enviar Mensaje
-                                    </button>
+
                                 </div>
 
                                 <div className="hidden md:block bg-gray-200 my-4 rounded-full"></div>
@@ -215,7 +224,7 @@ export default function EstablishmentDetails() {
                                             {card.fields.map((f, i) => (
                                                 <div key={i} className="border-b text-sm border-gray-100">
                                                     <span className="font-bold text-gray-500">{f?.label}</span>
-                                                    <p className="text-sm font-medium text-gray-800 break-words mt-0.5">
+                                                    <p className="text-sm font-medium text-gray-800 wrap-break-word mt-0.5">
                                                         {f?.value || "-"}
                                                     </p>
                                                 </div>
@@ -293,7 +302,6 @@ export default function EstablishmentDetails() {
                 puesto={puestoModify}
                 onSubmitSuccess={() => console.log("Puesto modificado con éxito")}
             />
-
             <ModalAltaEquipo
                 isOpen={openModalEquipo}
                 onClose={() => setOpenModalEquipo(false)}
@@ -314,6 +322,14 @@ export default function EstablishmentDetails() {
                 onClose={() => setOpenModalModifyEstablishment(false)}
                 establishment={oneEstablishment}
                 onSubmitSuccess={() => console.log("Establecimiento modificado con éxito")}
+            />
+            <ModalSendMessage
+                isOpen={openSendMessage}
+                onClose={() => setOpenSendMessage(false)}
+                name={`${oneEstablishment?.nombre || ""}`.trim() || "Usuario"}
+                email={"administradoritbeltran@it.com"}
+                idUsuarioDestino={7}
+
             />
         </div>
     );

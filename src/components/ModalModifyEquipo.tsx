@@ -104,6 +104,7 @@ export function ModalModifyEquipo({
             if (onSubmitSuccess) {
                 onSubmitSuccess();
             }
+            window.location.reload()
 
         } catch (err: any) {
             console.error("Error al actualizar equipo:", err);

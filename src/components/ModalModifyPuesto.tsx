@@ -54,7 +54,7 @@ export function ModalModifyPuesto({ isOpen, onClose, puesto, onSubmitSuccess }: 
             if (onSubmitSuccess) {
                 onSubmitSuccess()
             }
-
+            window.location.reload()
         } catch (err: any) {
             console.error("Error al actualizar puesto:", err);
             setError(err.message || "Ocurrió un error al actualizar el puesto.");

@@ -81,16 +81,7 @@ export function ModalAltaEquipo({
                 id_estado_equipo: Number(id_estado_equipo),
             });
 
-            await Swal.fire({
-                title: "¡Equipo Guardado!",
-                text: "El equipo ha sido registrado correctamente.",
-                icon: "success",
-                timer: 1500,
-                showConfirmButton: false,
-                customClass: {
-                    popup: "rounded-2xl",
-                },
-            });
+
 
             // Limpiar formulario
             setNombre("");
@@ -104,7 +95,17 @@ export function ModalAltaEquipo({
 
             if (onSubmitSuccess) onSubmitSuccess();
             onClose();
-
+            await Swal.fire({
+                title: "¡Equipo Guardado!",
+                text: "El equipo ha sido registrado correctamente.",
+                icon: "success",
+                timer: 1500,
+                showConfirmButton: false,
+                customClass: {
+                    popup: "rounded-2xl",
+                },
+            });
+            window.location.reload()
         } catch (err: any) {
             console.error("Error al crear equipo:", err);
             setError(err.message || "Ocurrió un error al guardar el equipo.");
@@ -155,7 +156,7 @@ export function ModalAltaEquipo({
                         >
                             <option value="">Seleccione un puesto</option>
                             {puestos.map((puesto: any) => (
-                                <option key={puesto.id_puesto} value={puesto.id_puesto }>
+                                <option key={puesto.id_puesto} value={puesto.id_puesto}>
                                     {`Puesto #${puesto.id_puesto} - ${puesto.descripcion}`}
                                 </option>
                             ))}

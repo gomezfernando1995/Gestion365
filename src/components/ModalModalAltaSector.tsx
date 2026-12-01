@@ -43,7 +43,13 @@ export function ModalAltaSector({ isOpen, onClose, idEstablecimiento }: ModalAlt
                 id_establecimiento,
             });
 
-            await Swal.fire({
+          
+
+            // 3. Limpiar formulario y cerrar modal
+            setNombre("");
+            if (setDescripcion) setDescripcion("");
+            onClose();
+              await Swal.fire({
                 title: "¡Sector Guardado!",
                 text: "Sector agregado correctamente.",
                 icon: "success",
@@ -53,11 +59,7 @@ export function ModalAltaSector({ isOpen, onClose, idEstablecimiento }: ModalAlt
                     popup: "rounded-2xl",
                 },
             });
-
-            // 3. Limpiar formulario y cerrar modal
-            setNombre("");
-            if (setDescripcion) setDescripcion("");
-            onClose();
+            window.location.reload()
 
         } catch (err: any) {
             console.error("Error al crear sector:", err);

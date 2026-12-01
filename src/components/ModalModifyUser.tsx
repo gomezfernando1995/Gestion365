@@ -87,6 +87,7 @@ export function ModalModifyUser({
             if (onSubmitSuccess) {
                 onSubmitSuccess();
             }
+            window.location.reload()
 
         } catch (err: any) {
             console.error("Error al actualizar usuario:", err);

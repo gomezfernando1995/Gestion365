@@ -13,16 +13,24 @@ export default function Users() {
   const navigate = useNavigate();
 
   const userLocalStorage = JSON.parse(localStorage.getItem("currentUser") || "{}");
-  const isAdmin = userLocalStorage.idrol === 6 || userLocalStorage.idrol === 13 || userLocalStorage.idrol === 2;
+  const isAdmin =
+    userLocalStorage.idrol === 6 ||
+    userLocalStorage.idrol === 13 ||
+    userLocalStorage.idrol === 2;
 
   // Filtrado de usuarios memorizado para optimizar rendimiento
   const filteredUsers = useMemo(() => {
     if (!users) return [];
-    if (!searchTerm.trim()) return users;
+
+    const sinUsuarioActual = users.filter(
+      (u) => u.idusuario !== userLocalStorage.idusuario
+    );
+
+    if (!searchTerm.trim()) return sinUsuarioActual;
 
     const term = searchTerm.toLowerCase().trim();
 
-    return users.filter((u) => {
+    return sinUsuarioActual.filter((u) => {
       const id = u.idusuario?.toString() || "";
       const nombre = u.nombre?.toLowerCase() || "";
       const apellido = u.apellido?.toLowerCase() || "";
@@ -43,7 +51,7 @@ export default function Users() {
         empresa.includes(term)
       );
     });
-  }, [users, searchTerm]);
+  }, [users, searchTerm, userLocalStorage.idusuario]);
 
   if (loadingUsers) {
     return (
@@ -63,8 +71,9 @@ export default function Users() {
         {isAdmin && (
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => setOpenModal(true)}
-              className="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-md font-medium text-sm transition"
+              className="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-md font-medium text-sm transition cursor-pointer"
             >
               + Nuevo Usuario
             </button>
@@ -85,8 +94,9 @@ export default function Users() {
           />
           {searchTerm && (
             <button
+              type="button"
               onClick={() => setSearchTerm("")}
-              className="text-xs text-gray-500 hover:text-gray-700 font-bold px-2"
+              className="text-xs text-gray-500 hover:text-gray-700 font-bold px-2 cursor-pointer"
             >
               Limpiar
             </button>

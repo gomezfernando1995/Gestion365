@@ -15,12 +15,12 @@ interface ModalAltaPuestoProps {
     sectores?: SectorOption[]; // Recibe la lista desde la vista padre
 }
 
-export function ModalAltaPuesto({ 
-    isOpen, 
-    onClose, 
-    idEstablecimiento, 
-    sectores = [], 
-     
+export function ModalAltaPuesto({
+    isOpen,
+    onClose,
+    idEstablecimiento,
+    sectores = [],
+
 }: ModalAltaPuestoProps) {
     const [id_sector, setSector] = useState<string>("");
     const [puesto_red, setPuestoRed] = useState<string>("");
@@ -61,7 +61,7 @@ export function ModalAltaPuesto({
                 id_sector: Number(id_sector),
             });
 
-             // Limpiar campos
+            // Limpiar campos
             setSector("");
             setPuestoRed("");
             setTel("");
@@ -78,7 +78,7 @@ export function ModalAltaPuesto({
                     popup: "rounded-2xl",
                 },
             });
-
+            window.location.reload()
         } catch (err: any) {
             console.error("Error al crear puesto:", err);
             setError(err.message || "Ocurrió un error al guardar el puesto.");

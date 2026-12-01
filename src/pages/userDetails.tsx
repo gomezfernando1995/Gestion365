@@ -7,6 +7,7 @@ import { firstLetter, formatFechaCustom, textOrganic } from "../utils/textFormat
 import React, { useState } from "react";
 import { getCurrentUserLocalStorage } from "../utils/auth";
 import { ModalModifyUser } from "../components/ModalModifyUser";
+import { ModalSendMessage } from "../components/ModalNewEmail";
 
 export default function UserDetails() {
   const navigate = useNavigate();
@@ -14,10 +15,10 @@ export default function UserDetails() {
   const { user, loadingUser, refetchUser } = useUsers();
   const { incidentsReportbyUser = [], incidentsAssing = [], incidentsByUser = [] } = useIncidentes();
   const [openModalModifyUser, setOpenModalModifyUser] = useState(false);
+  const [openSendMessage, setOpenSendMessage] = useState(false);
   const userLocalStorage = getCurrentUserLocalStorage();
   const isAdmin = userLocalStorage?.idrol === 6 || userLocalStorage?.idrol === 13 || userLocalStorage?.idrol === 2;
 
-  // Loader mientras se consulta a Supabase
   if (loadingUser) {
     return (
       <Loader
@@ -27,7 +28,6 @@ export default function UserDetails() {
     );
   }
 
-  // Guardián por si no existe el usuario o la consulta devolvió null
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-gray-100 gap-4">
@@ -104,7 +104,12 @@ export default function UserDetails() {
                 ))}
               </div>
 
-              <button className="mt-6 px-4 py-2 w-[55%] text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+              <button
+                type="button"
+                onClick={() => setOpenSendMessage(true)}
+                disabled={!user?.correo}
+                className="mt-6 px-4 py-2 w-[55%] text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 transition cursor-pointer"
+              >
                 Enviar Mensaje
               </button>
             </div>
@@ -257,9 +262,17 @@ export default function UserDetails() {
         onClose={() => setOpenModalModifyUser(false)}
         user={user}
         onSubmitSuccess={() => {
-            refetchUser();
+          refetchUser();
         }}
       />
+      <ModalSendMessage
+        isOpen={openSendMessage}
+        onClose={() => setOpenSendMessage(false)}
+        name={`${user?.nombre || ""} ${user?.apellido || ""}`.trim() || "Usuario"}
+        email={user?.correo}
+        idUsuarioDestino={user?.idusuario}
+      />
+
     </div>
   );
 }

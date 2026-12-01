@@ -6,7 +6,7 @@ import { updateSector, type Sector } from "../services/sectorsServices";
 interface ModalModifySectorProps {
     isOpen: boolean;
     onClose: () => void;
-    sector: Sector | null; 
+    sector: Sector | null;
     onSubmitSuccess?: () => void;
 }
 
@@ -44,7 +44,7 @@ export function ModalModifySector({ isOpen, onClose, sector, onSubmitSuccess }: 
                 ubicacion,
                 updated_at: new Date().toISOString(), // Actualizamos la marca de tiempo
             });
-            
+
             onClose();
             await Swal.fire({
                 title: "¡Sector Actualizado!",
@@ -61,7 +61,7 @@ export function ModalModifySector({ isOpen, onClose, sector, onSubmitSuccess }: 
                 onSubmitSuccess(); // Recargamos datos en el padre si corresponde
             }
 
-
+            window.location.reload()
         } catch (err: any) {
             console.error("Error al actualizar sector:", err);
             setError(err.message || "Ocurrió un error al actualizar el sector.");
