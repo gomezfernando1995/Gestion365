@@ -6,7 +6,7 @@ import type { Incidente } from "../types/Incidente";
 import { useEquipment } from "../hooks/useEquipment";
 import { getCurrentUserLocalStorage } from "../utils/auth";
 import { useEstablishment } from "../hooks/useEstablishment";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 interface PanelEstablishmentProps {
     incidentsByEstablishment?: Incidente[];
@@ -17,7 +17,7 @@ interface PanelEstablishmentProps {
     navigate: (path: string) => void;
     formatFechaCustom: (fecha: string) => string;
     onSelectSector?: (sector: Sector) => void;
-    activeTab?: string; // 👈 Asegúrate de que tenga el signo "?" aquí
+    activeTab?: string;
     onTabChange?: (tab: string) => void;
 }
 
@@ -27,13 +27,14 @@ export default function PanelEstablishment({
     puestos = [],
     navigate,
     formatFechaCustom,
-    activeTab = "Historial Incidentes", //,
-    onSelectSector = () => {},  // 👈 Función vacía por defecto
-    onTabChange = () => {},      // 👈 Función vacía por defecto
+    activeTab = "Historial Incidentes",
+    onSelectSector = () => { },
+    onTabChange = () => { },
 }: PanelEstablishmentProps) {
     const { equipments } = useEquipment();
     const [openSector, setOpenSector] = useState<number | null>(null);
     const [openPuesto, setOpenPuesto] = useState<number | null>(null);
+    const [busquedaIncidente, setBusquedaIncidente] = useState("");
 
     const safeIncidents = incidentsByEstablishment ?? [];
     const safeSectores = sectores ?? [];
@@ -46,29 +47,46 @@ export default function PanelEstablishment({
     const idRol = userLocalStorage?.idrol;
     const isAdmin = idRol === 6 || idRol === 13 || idRol === 2;
 
+    const filteredIncidents = useMemo(() => {
+        const query = busquedaIncidente.trim().toLowerCase().replace(/^#/, "");
+        if (!query) return safeIncidents;
+
+        return safeIncidents.filter((inc) => {
+            const idStr = String(inc.id_incidente ?? "").toLowerCase();
+            const tituloStr = String(inc.titulo ?? "").toLowerCase();
+            return idStr.includes(query) || tituloStr.includes(query);
+        });
+    }, [safeIncidents, busquedaIncidente]);
+
+    const hayFiltroActivo = busquedaIncidente.trim() !== "";
+
     return (
-        <div className="bg-white shadow rounded-xl p-3 flex flex-col">
+        <div className="bg-white shadow rounded-xl p-3 sm:p-4 flex flex-col">
             {/* Tabs */}
-            <div className="bg-gray-200 p-1 grid text-sm grid-cols-3 border-b rounded-xl border-gray-200">
+            <div className="bg-gray-200 p-1 grid text-xs sm:text-sm grid-cols-3 border-b rounded-xl border-gray-200 gap-1">
                 {["Historial Incidentes", "Sectores", "Usuarios"].map((tab) => (
                     <button
                         key={tab}
                         type="button"
-                        onClick={() => onTabChange(tab)}// 👈 3. Notificamos al padre el cambio
-                        className={`py-2 text-center font-semibold flex items-center justify-center gap-2 rounded-lg transition-all duration-300 cursor-pointer ${
-                            activeTab === tab
+                        onClick={() => onTabChange(tab)}
+                        className={`py-2 px-2 text-center font-semibold flex items-center justify-center gap-1.5 rounded-lg transition-all duration-300 cursor-pointer ${activeTab === tab
                                 ? "bg-blue-500 text-white shadow-md"
                                 : "bg-white text-gray-700 hover:bg-gray-100"
-                        }`}
+                            }`}
                     >
-                        {tab === "Historial Incidentes" ? `${tab} (${safeIncidents.length})` : tab}
-                        {tab === "Usuarios" ? ` (${safeUsers.length})` : ""}
+                        <span className="truncate">
+                            {tab === "Historial Incidentes"
+                                ? `${tab} (${filteredIncidents.length})`
+                                : tab === "Usuarios"
+                                    ? `${tab} (${safeUsers.length})`
+                                    : tab}
+                        </span>
                     </button>
                 ))}
             </div>
 
             {/* Contenido dinámico */}
-            <div className="mt-3 overflow-y-auto flex flex-col mb-3 max-h-150">
+            <div className="mt-3 overflow-y-auto flex flex-col mb-2 max-h-150 pr-0.5">
                 <AnimatePresence mode="wait">
                     {activeTab === "Historial Incidentes" && (
                         <motion.div
@@ -76,52 +94,186 @@ export default function PanelEstablishment({
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.3 }}
+                            transition={{ duration: 0.25 }}
+                            className="space-y-2.5"
                         >
-                            <header className="bg-gray-300 p-3 font-bold text-gray-500 flex items-center sticky top-0 w-full z-10 rounded-md mb-2">
-                                <button
-                                    type="button"
-                                    className="bg-gray-100 p-2 hover:text-blue-600 rounded-lg text-sm transition"
-                                >
-                                    Filtrar incidentes
-                                </button>
+                            {/* Barra de búsqueda */}
+                            <header className="bg-gray-100 border border-gray-200 p-2.5 sm:px-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sticky top-0 w-full z-10 rounded-lg backdrop-blur-xs">
+                                <div className="relative flex items-center flex-1 max-w-md">
+                                    <svg
+                                        className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth={2}
+                                        viewBox="0 0 24 24"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"
+                                        />
+                                    </svg>
+                                    <input
+                                        type="text"
+                                        value={busquedaIncidente}
+                                        onChange={(e) => setBusquedaIncidente(e.target.value)}
+                                        placeholder="Buscar incidente por ID o título..."
+                                        className="bg-white text-gray-800 text-sm border border-gray-300 rounded-lg pl-9 pr-8 py-1.5 w-full focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
+                                    />
+                                    {hayFiltroActivo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setBusquedaIncidente("")}
+                                            className="text-xs font-semibold text-gray-500 hover:text-red-600 px-2 py-1 transition cursor-pointer"
+                                            title="Limpiar búsqueda"
+                                        >
+                                            Limpiar
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-gray-500">
+                                    <span>
+                                        Mostrando{" "}
+                                        <strong className="text-gray-800">
+                                            {filteredIncidents.length}
+                                        </strong>{" "}
+                                        de{" "}
+                                        <strong className="text-gray-800">
+                                            {safeIncidents.length}
+                                        </strong>
+                                    </span>
+                                </div>
                             </header>
 
-                            {safeIncidents.length === 0 ? (
-                                <p className="p-4 text-center text-gray-500 text-sm">
-                                    No hay incidentes registrados para este establecimiento.
-                                </p>
+                            {/* Listado de incidentes */}
+                            {filteredIncidents.length === 0 ? (
+                                <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 text-center space-y-2">
+                                    <p className="text-gray-600 text-sm font-medium">
+                                        {hayFiltroActivo
+                                            ? `No se encontraron incidentes para "${busquedaIncidente.trim()}".`
+                                            : "No hay incidentes registrados para este establecimiento."}
+                                    </p>
+                                    {hayFiltroActivo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setBusquedaIncidente("")}
+                                            className="text-xs font-semibold text-blue-600 hover:text-blue-700 underline cursor-pointer"
+                                        >
+                                            Mostrar todos los incidentes
+                                        </button>
+                                    )}
+                                </div>
                             ) : (
-                                safeIncidents.map((inc) => (
-                                    <motion.div
-                                        key={inc.id_incidente}
-                                        onClick={() => navigate(`/incidents/${inc.id_incidente}`)}
-                                        className="p-2 flex justify-center bg-gray-100 shadow-sm rounded-md w-full cursor-pointer my-2"
-                                        whileHover={{ scale: 1.01 }}
-                                    >
-                                        <div className="bg-white text-sm grid grid-cols-[15%_10%_30%_40%_5%] w-full items-center hover:bg-gray-50 transition rounded-md p-2">
-                                            <div className="text-black text-base font-medium text-center">
-                                                {formatFechaCustom(inc.created_at ?? "")}
-                                            </div>
-                                            <div className="text-center">
-                                                <span className="text-gray-400 text-xs block">Id</span>
-                                                <span className="font-bold text-gray-800">#{inc.id_incidente}</span>
-                                            </div>
-                                            <div className="text-center px-2">
-                                                <span className="text-gray-400 text-xs block">Título</span>
-                                                <p className="font-bold text-gray-800 truncate" title={inc.titulo}>
-                                                    {inc.titulo}
-                                                </p>
-                                            </div>
-                                            <div className="text-center px-2">
-                                                <span className="text-gray-400 text-xs block">Establecimiento</span>
-                                                <p className="font-bold text-gray-800 truncate">
-                                                    {inc.establecimientos?.nombre ?? "Sin nombre"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                ))
+                                <div className="space-y-2">
+                                    {filteredIncidents.map((inc: any) => {
+                                        const creador = inc.usuario_reporta?.nombre || "—";
+                                        const asignado = inc.usuario_asignado?.nombre || "Sin asignar";
+                                        const estadoDesc = inc.estado_incidentes?.descripcion || "Sin estado";
+
+                                        return (
+                                            <motion.div
+                                                key={inc.id_incidente}
+                                                onClick={() => navigate(`/incidents/${inc.id_incidente}`)}
+                                                whileHover={{ y: -1 }}
+                                                className="group bg-white hover:bg-blue-50/40 border border-gray-200 hover:border-blue-300 rounded-xl p-3 shadow-2xs hover:shadow-sm transition-all cursor-pointer"
+                                            >
+                                                <div className="grid grid-cols-1 sm:grid-cols-[118px_72px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_24px] gap-2 sm:gap-3 items-center text-sm">
+                                                    {/* Fecha */}
+                                                    <div className="flex sm:flex-col items-center sm:items-start justify-between border-b sm:border-b-0 pb-1.5 sm:pb-0 ">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold sm:hidden">
+                                                            Fecha
+                                                        </span>
+                                                        <span className="text-xs font-medium text-gray-700  group-hover:bg-blue-100/70 group-hover:text-blue-800 px-2.5 py-1 rounded-md transition whitespace-nowrap">
+                                                            {formatFechaCustom(inc.created_at ?? "")}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* ID */}
+                                                    <div className="flex sm:flex-col items-center justify-between sm:justify-center">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
+                                                            ID
+                                                        </span>
+                                                        <span className="font-mono font-bold text-xs sm:text-sm text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                                                            #{inc.id_incidente}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Título */}
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">
+                                                            Título
+                                                        </span>
+                                                        <p
+                                                            className="font-semibold text-gray-900 group-hover:text-blue-700 truncate transition"
+                                                            title={inc.titulo}
+                                                        >
+                                                            {inc.titulo || "Sin título"}
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Creado por */}
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">
+                                                            Creado por
+                                                        </span>
+                                                        <p
+                                                            className="text-xs sm:text-sm font-medium text-gray-700 truncate"
+                                                            title={creador}
+                                                        >
+                                                            {creador}
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Asignado a */}
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">
+                                                            Asignado a
+                                                        </span>
+                                                        <p
+                                                            className="text-xs sm:text-sm font-medium text-gray-700 truncate"
+                                                            title={asignado}
+                                                        >
+                                                            {asignado}
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Estado */}
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">
+                                                            Estado
+                                                        </span>
+                                                        <span
+                                                            className="inline-block text-xs font-semibold text-gray-700  py-0.5 rounded-md truncate max-w-full"
+                                                            title={estadoDesc}
+                                                        >
+                                                            {estadoDesc}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Acción */}
+                                                    <div className="hidden sm:flex items-center justify-end text-gray-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition">
+                                                        <svg
+                                                            className="w-4 h-4"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth={2}
+                                                            viewBox="0 0 24 24"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                d="M9 5l7 7-7 7"
+                                                            />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </div>
                             )}
                         </motion.div>
                     )}
@@ -283,9 +435,8 @@ export default function PanelEstablishment({
                                                         navigate(`/users/${userId}`);
                                                     }
                                                 }}
-                                                className={`flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-100 shadow-sm transition ${
-                                                    isAdmin ? "cursor-pointer hover:bg-gray-100" : "cursor-default"
-                                                }`}
+                                                className={`flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-100 shadow-sm transition ${isAdmin ? "cursor-pointer hover:bg-gray-100" : "cursor-default"
+                                                    }`}
                                             >
                                                 <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0">
                                                     {usuario.nombre ? usuario.nombre.charAt(0).toUpperCase() : "U"}

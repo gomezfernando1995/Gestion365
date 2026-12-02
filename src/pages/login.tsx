@@ -81,9 +81,9 @@ const Login = ({ setUser }: { setUser?: (user: any) => void }) => {
                                 Contraseña
                             </label>
                             <div className="text-sm">
-                                <a href="#" className="font-semibold text-indigo-400 hover:text-indigo-300">
-                                    ¿Olvidaste tu contraseña?
-                                </a>
+                               {/* <a href="#" className="font-semibold text-indigo-400 hover:text-indigo-300">
+                                    ¿Olvidaste tu contraseña? 
+                                </a>*/}
                             </div>
                         </div>
                         <div className="mt-2">

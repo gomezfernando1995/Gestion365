@@ -99,7 +99,7 @@ export async function getIncidentsbyEstablishment(id_establishment: number): Pro
       *,
       establecimientos!fk_establecimiento(*),
       sectores!fk_sector(*),
-      prioridad_incidentes!fk_prioridad(*), 
+      prioridad_incidentes!fk_prioridad(*),   
       categoria_incidentes!fk_categoria(*),
       estado_incidentes!fk_estado(*),
       tipo_tickets!incidentes_id_tipo_ticket_fkey(*),

@@ -99,6 +99,17 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
         }
     }, [dataForm?.idprovincia]);
 
+    useEffect(() => {
+        if (!isOpen) return;
+
+        if (idEstablecimiento) {
+            setDataForm((prev) => ({
+                ...prev,
+                id_establecimiento: Number(idEstablecimiento),
+            }));
+        }
+    }, [isOpen, idEstablecimiento]);
+
     const saveUser = async () => {
         const { data, error } = await supabase.auth.signUp({
             email: dataForm.correo,
@@ -111,7 +122,7 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
         }
 
         const authUser = data.user;
-        const payload: any = { ...dataForm };
+        const payload: any = { ...dataForm,id_establecimiento: dataForm.id_establecimiento };
         if (payload.id_empresa === undefined) delete payload.id_empresa;
         if (payload.id_establecimiento === undefined) delete payload.id_establecimiento;
 
@@ -200,9 +211,14 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                             <label className="block mb-2 font-semibold">Establecimiento</label>
                             <select
                                 name="id_establecimiento"
-                                value={idEstablecimiento ?? dataForm.id_establecimiento ?? ""}
+                                value={dataForm.id_establecimiento ?? idEstablecimiento ?? ""}
                                 disabled={Boolean(idEstablecimiento)}
-                                onChange={(e) => setDataForm({ ...dataForm, id_establecimiento: Number(e.target.value) })}
+                                onChange={(e) =>
+                                    setDataForm({
+                                        ...dataForm,
+                                        id_establecimiento: e.target.value ? Number(e.target.value) : undefined,
+                                    })
+                                }
                                 className="w-full border rounded-md px-3 py-2 disabled:bg-gray-100 disabled:cursor-not-allowed"
                             >
                                 <option value="">Seleccione establecimiento</option>
