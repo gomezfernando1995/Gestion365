@@ -240,6 +240,7 @@ export default function Users() {
             <span>Cambiar clave</span>
           </button>
         </div>
+        
       )}
       {/* Modal Nuevo Usuario */}
       <ModalNewUser
