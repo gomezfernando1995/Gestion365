@@ -135,8 +135,8 @@ export default function MyIncidents() {
                 {/* Cabecera de la Sección */}
                 <div className="bg-white p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
-                        <h1 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
-                            MIS INCIDENTES
+                        <h1 className="text-xl font-bold text-blue-900 flex items-center gap-2">
+                            Mis Incidentes
                         </h1>
                         <p className="text-xs text-gray-500">Gestión y seguimiento de tus tickets asignados y reportados</p>
                     </div>

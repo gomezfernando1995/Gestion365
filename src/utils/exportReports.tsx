@@ -1,7 +1,7 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import type { Incidente } from "../types/Incidente"; 
+import type { Incidente } from "../types/Incidente";
 
 interface ReportSummary {
   periodoLabel: string;
@@ -17,6 +17,9 @@ interface ReportSummary {
   porcentajeCerrados: number;
   porcentajeCancelados: number;
 }
+
+type CellValue = string | number;
+type RowRecord = Record<string, CellValue>;
 
 const formatBooleanSla = (sla?: boolean): string => {
   if (sla === true) return "Sí";
@@ -75,11 +78,41 @@ const getSectorSummary = (incidents: Incidente[]) => {
     }));
 };
 
-export const exportReportToExcel = (incidents: Incidente[], summary: ReportSummary) => {
-  const wb = XLSX.utils.book_new();
+const populateWorksheet = (sheet: ExcelJS.Worksheet, rows: RowRecord[]) => {
+  if (rows.length === 0) return;
+
+  const headers = Object.keys(rows[0]);
+  const headerRow = sheet.addRow(headers);
+  headerRow.font = { bold: true };
+
+  for (const row of rows) {
+    sheet.addRow(headers.map((header) => row[header] ?? ""));
+  }
+
+  sheet.columns.forEach((column, index) => {
+    const headerLength = headers[index]?.length ?? 10;
+    let maxLength = headerLength;
+
+    column.eachCell?.({ includeEmpty: false }, (cell) => {
+      const textLength = String(cell.value ?? "").length;
+      if (textLength > maxLength) {
+        maxLength = textLength;
+      }
+    });
+
+    column.width = Math.min(Math.max(maxLength + 4, 12), 45);
+  });
+};
+
+export const exportReportToExcel = async (
+  incidents: Incidente[],
+  summary: ReportSummary
+) => {
+  const wb = new ExcelJS.Workbook();
   const fechaExportacion = new Date().toLocaleString("es-AR");
 
-  const resumenRows = [
+  // 1. Hoja Resumen
+  const resumenRows: RowRecord[] = [
     { Métrica: "Período", Valor: summary.periodoLabel },
     { Métrica: "Fecha de exportación", Valor: fechaExportacion },
     { Métrica: "Total Tickets Periodo", Valor: summary.totalTickets },
@@ -91,20 +124,27 @@ export const exportReportToExcel = (incidents: Incidente[], summary: ReportSumma
     { Métrica: "Cerrados", Valor: `${summary.cerrados} (${summary.porcentajeCerrados}%)` },
     { Métrica: "Cancelados", Valor: `${summary.cancelados} (${summary.porcentajeCancelados}%)` },
   ];
-  const wsResumen = XLSX.utils.json_to_sheet(resumenRows);
-  XLSX.utils.book_append_sheet(wb, wsResumen, "Resumen");
+  populateWorksheet(wb.addWorksheet("Resumen"), resumenRows);
 
   // 2. Hoja Por Sector
-  const sectorRows = getSectorSummary(incidents);
-  const wsSector = XLSX.utils.json_to_sheet(
+  const sectorRows: RowRecord[] = getSectorSummary(incidents);
+  populateWorksheet(
+    wb.addWorksheet("Por_Sector"),
     sectorRows.length > 0
       ? sectorRows
-      : [{ Sector: "Sin datos", Establecimiento: "—", Incidentes: 0, "Porcentaje (%)": 0, "Cumplimiento SLA (%)": 0 }]
+      : [
+          {
+            Sector: "Sin datos",
+            Establecimiento: "—",
+            Incidentes: 0,
+            "Porcentaje (%)": 0,
+            "Cumplimiento SLA (%)": 0,
+          },
+        ]
   );
-  XLSX.utils.book_append_sheet(wb, wsSector, "Por_Sector");
 
   // 3. Hoja Detalle de Incidentes
-  const detalleRows = incidents.map((inc) => ({
+  const detalleRows: RowRecord[] = incidents.map((inc) => ({
     ID: inc.id_incidente ?? "—",
     Título: inc.titulo || "—",
     Estado: inc.estado_incidentes?.descripcion || inc.id_estado_incidente || "—",
@@ -125,12 +165,26 @@ export const exportReportToExcel = (incidents: Incidente[], summary: ReportSumma
     "Fecha Cierre": formatDate(inc.fecha_cierre),
     Resolución: inc.resolucion || "—",
   }));
-  const wsDetalle = XLSX.utils.json_to_sheet(
-    detalleRows.length > 0 ? detalleRows : [{ Mensaje: "No hay incidentes en el período seleccionado" }]
+  populateWorksheet(
+    wb.addWorksheet("Detalle_Incidentes"),
+    detalleRows.length > 0
+      ? detalleRows
+      : [{ Mensaje: "No hay incidentes en el período seleccionado" }]
   );
-  XLSX.utils.book_append_sheet(wb, wsDetalle, "Detalle_Incidentes");
 
-  XLSX.writeFile(wb, `reporte_operaciones_${summary.periodoLabel.toLowerCase().replace(/\s+/g, "_")}.xlsx`);
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const slugPeriodo = summary.periodoLabel.toLowerCase().replace(/\s+/g, "_");
+  link.href = url;
+  link.download = `reporte_operaciones_${slugPeriodo}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 };
 
 export const exportReportToPDF = (incidents: Incidente[], summary: ReportSummary) => {
@@ -164,7 +218,8 @@ export const exportReportToPDF = (incidents: Incidente[], summary: ReportSummary
 
   // Tabla 2: Incidentes por Sector
   const sectorData = getSectorSummary(incidents);
-  const afterFirstTable = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? 85;
+  const afterFirstTable =
+    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? 85;
 
   doc.setFontSize(11);
   doc.text("Distribución por Sector", 14, afterFirstTable + 9);

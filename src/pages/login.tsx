@@ -12,6 +12,7 @@ const Login = ({ setUser }: { setUser?: (user: any) => void }) => {
     const [messege, setMessege] = useState<string>('');
     const [loading, setLoading] = useState<boolean>(false);
 
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setDataForm({ ...formDataLogin, [name]: value });
@@ -81,9 +82,12 @@ const Login = ({ setUser }: { setUser?: (user: any) => void }) => {
                                 Contraseña
                             </label>
                             <div className="text-sm">
-                               {/* <a href="#" className="font-semibold text-indigo-400 hover:text-indigo-300">
-                                    ¿Olvidaste tu contraseña? 
-                                </a>*/}
+                                <Link
+                                    to="/forgot"
+                                    className="font-semibold text-blue-400 hover:text-blue-300"
+                                >
+                                    ¿Olvidaste tu contraseña?
+                                </Link>
                             </div>
                         </div>
                         <div className="mt-2">
@@ -104,7 +108,7 @@ const Login = ({ setUser }: { setUser?: (user: any) => void }) => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex w-full justify-center rounded-md bg-indigo-500 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50"
+                            className=" hover:bg-blue-600 bg-blue-500  flex w-full justify-center rounded-md  px-3 py-1.5 text-sm font-semibold text-white shadow-sm  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50"
                         >
                             {loading ? "Iniciando sesión..." : "Ingresar"}
                         </button>
@@ -119,7 +123,7 @@ const Login = ({ setUser }: { setUser?: (user: any) => void }) => {
 
                 <p className="mt-10 text-center text-sm text-gray-400">
                     ¿No sos miembro?{" "}
-                    <Link to="/contact" className="font-semibold text-indigo-400 hover:text-indigo-300">
+                    <Link to="/contact" className="font-semibold text-blue-400  hover:text-blue-200">
                         Prueba gratuita de 14 días
                     </Link>
                 </p>

@@ -143,7 +143,7 @@ const StatusCards = () => {
         return (
           <div
             key={card.id}
-            className={`relative overflow-hidden ${card.bgCard} text-white rounded-xl p-5 shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center justify-between cursor-pointer`}
+            className={`relative overflow-hidden ${card.bgCard} text-white rounded-xl p-5 shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center justify-between `}
           >
             <div className="space-y-1">
               <p className="text-xs font-semibold uppercase tracking-wider text-white/80">

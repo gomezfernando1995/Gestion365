@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Clock,
   CheckCircle2,
@@ -13,6 +13,15 @@ import {
   useClosedIncidentsByYear,
 } from "../hooks/useReports";
 import { exportReportToExcel, exportReportToPDF } from "../utils/exportReports";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
 
 const PERIODO_LABELS: Record<string, string> = {
   este_mes: "Este Mes",
@@ -22,6 +31,7 @@ const PERIODO_LABELS: Record<string, string> = {
 
 export const Reports: React.FC = () => {
   const [period, setPeriod] = useState<string>("este_mes");
+  const [activeSeries, setActiveSeries] = useState<string | null>(null);
 
   // Parámetros de año y trimestre actual
   const anio = new Date().getFullYear();
@@ -67,14 +77,47 @@ export const Reports: React.FC = () => {
   };
   const { incidents, loading, error } = getActiveData();
 
+  const sectorChartData = useMemo(() => {
+    const map = new Map<
+      string,
+      { sector: string; total: number; cumpleSla: number; fueraSla: number }
+    >();
+
+    for (const inc of incidents) {
+      const sectorName = inc.sectores?.nombre || "Sin sector";
+      const current = map.get(sectorName) || {
+        sector: sectorName,
+        total: 0,
+        cumpleSla: 0,
+        fueraSla: 0,
+      };
+
+      current.total += 1;
+      if (inc.sla_cumple === true) {
+        current.cumpleSla += 1;
+      } else {
+        current.fueraSla += 1;
+      }
+
+      map.set(sectorName, current);
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+  }, [incidents]);
+
+  const getSeriesOpacity = (dataKey: string) => {
+    if (!activeSeries) return 1;
+    return activeSeries === dataKey ? 1 : 0.25;
+  };
+
   const totalTickets = incidents.length;
   const ticketsCumplen = incidents.filter((inc) => inc.sla_cumple === true).length;
   const ticketsVencidos = incidents.filter((inc) => inc.sla_cumple === false).length;
 
-  // Conteo según tus estados reales (ajusta los IDs según corresponda en tu base de datos)
-  const resueltos = incidents.filter((inc) => inc.id_estado_incidente === 7).length; // Ej: ID 7 = Resuelto
-  const cerrados = incidents.filter((inc) => inc.id_estado_incidente === 8).length; // Ej: ID 8 = Cerrado
-  const cancelados = incidents.filter((inc) => inc.id_estado_incidente === 10).length; // Ej: ID 10 = Cancelado
+  // Conteo según tus estados reales
+  const resueltos = incidents.filter((inc) => inc.id_estado_incidente === 7).length;
+  const cerrados = incidents.filter((inc) => inc.id_estado_incidente === 8).length;
+  const cancelados = incidents.filter((inc) => inc.id_estado_incidente === 10).length;
 
   // Porcentajes calculados dinámicamente
   const porcentajeResueltos =
@@ -91,7 +134,6 @@ export const Reports: React.FC = () => {
       ? ((ticketsCumplen / totalTickets) * 100).toFixed(1)
       : "0.0";
 
-  // Ahora sí: todas las variables ya existen
   const reportSummary = {
     periodoLabel: PERIODO_LABELS[period] ?? "Período",
     totalTickets,
@@ -159,7 +201,7 @@ export const Reports: React.FC = () => {
       {/* 1. Header y Filtros Globales */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="text-xl font-bold text-blue-900">
             Reporte Ejecutivo de Operaciones
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -183,14 +225,14 @@ export const Reports: React.FC = () => {
           <button
             type="button"
             onClick={() => exportReportToPDF(incidents, reportSummary)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
+            className="px-3 py-2 text-xs font-semibold rounded-xl bg-red-600 text-white hover:bg-red-700 hover:text-white transition cursor-pointer"
           >
             Exportar PDF
           </button>
           <button
             type="button"
             onClick={() => exportReportToExcel(incidents, reportSummary)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer"
+            className="px-3 py-2 text-xs font-semibold rounded-xl bg-green-600 text-white hover:bg-green-700 transition cursor-pointer"
           >
             Exportar Excel
           </button>
@@ -234,7 +276,7 @@ export const Reports: React.FC = () => {
         })}
       </div>
 
-      {/* 3. Sección de Gráficos de Ejemplo (Panel Táctico) */}
+      {/* 3. Sección de Gráficos (Panel Táctico) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Distribución por Sector */}
         <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -246,10 +288,70 @@ export const Reports: React.FC = () => {
               Total: {incidents.length} tickets en el periodo
             </span>
           </div>
-          <div className="h-64 flex items-center justify-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            <p className="text-xs text-slate-400">
-              Gráfico interactivo de barras (Infraestructura vs Sistemas vs Soporte)
-            </p>
+
+          <div className="h-64 w-full flex items-center justify-center">
+            {sectorChartData.length > 0 ? (
+              <BarChart
+                style={{ width: "100%", height: "100%" }}
+                responsive
+                data={sectorChartData}
+                margin={{ top: 10, right: 16, left: 0, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="sector" tick={{ fill: "#475569", fontSize: 12 }} />
+                <YAxis width="auto" allowDecimals={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#ffffff",
+                    borderColor: "#e2e8f0",
+                    borderRadius: "12px",
+                    fontSize: "12px",
+                  }}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: "12px", paddingTop: "6px", cursor: "pointer" }}
+                  onMouseEnter={(entry) => {
+                    if (entry?.dataKey) {
+                      setActiveSeries(String(entry.dataKey));
+                    }
+                  }}
+                  onMouseLeave={() => setActiveSeries(null)}
+                  formatter={(value, entry) => {
+                    const isDimmed =
+                      activeSeries !== null && activeSeries !== String(entry.dataKey);
+                    return (
+                      <span
+                        className={`transition-opacity font-medium ${
+                          isDimmed ? "opacity-35 text-slate-400" : "opacity-100 text-slate-700"
+                        }`}
+                      >
+                        {value}
+                      </span>
+                    );
+                  }}
+                />
+                <Bar
+                  dataKey="cumpleSla"
+                  name="Cumple SLA"
+                  fill="#10b981"
+                  fillOpacity={getSeriesOpacity("cumpleSla")}
+                  radius={[10, 10, 0, 0]}
+                />
+                <Bar
+                  dataKey="fueraSla"
+                  name="Fuera SLA"
+                  fill="#3b82f6"
+                  fillOpacity={getSeriesOpacity("fueraSla")}
+                  radius={[10, 10, 0, 0]}
+                />
+              </BarChart>
+            ) : (
+              <div className="h-full w-full flex items-center justify-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                <p className="text-xs text-slate-400">
+                  No hay datos de incidentes para mostrar en el periodo seleccionado.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

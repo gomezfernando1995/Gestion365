@@ -18,6 +18,8 @@ import ContactUs from "./pages/contact";
 import MyIncidents from "./pages/myIncidents";
 import AboutUs from "./pages/aboutUs";
 import { Mailbox } from "./pages/mailbox";
+import ForgotPassword from "./pages/forgotPassword";
+
 
 export default function App() {
 
@@ -47,6 +49,7 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/contact" element={<ContactUs />} />
                 <Route path="/about" element={<AboutUs />} />
+                <Route path="/forgot" element={<ForgotPassword />} />
                 {/* Si intenta ir al dashboard sin login → redirige a "/" */}
                 <Route path="/dashboard" element={<Navigate to="/" />} />
               </>

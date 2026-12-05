@@ -1,12 +1,12 @@
 const Header = () => {
   return (
-     <header className="h-16 bg-white shadow flex items-center justify-between px-6">
-      <h1 className="text-xl font-semibold text-gray-800">Dashboard</h1>
 
-      <div className="flex items-center gap-4">
-       
+
+    <header className="flex flex-col sm:flex-row mt-4 mx-4 justify-between items-center bg-white shadow-sm p-4 rounded-xl">
+      <div>
+        <h1 className="text-xl font-bold  text-blue-900">Dashboard</h1>
+        <p className="text-xs text-gray-500">Gestión y seguimiento de solicitudes del sistema</p>
       </div>
-      
     </header>
   )
 }

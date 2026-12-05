@@ -37,7 +37,9 @@ export async function getClosedIncidentsByDateRange(
     .select("*")
     .in("id_estado_incidente", [7, 8, 10])
     .gte("created_at", firstDay)
-    .lte("created_at", lastDay);
+    .lte("created_at", lastDay)
+    .order("id_incidente", { ascending: true });
+    ;
 
   // Si el usuario tiene un establecimiento asignado, filtramos por él
   if (idEstablecimiento) {
@@ -111,6 +113,7 @@ export async function getIncidentsbyEstablishment(id_establishment: number): Pro
       tipo_comentarios!incidentes_id_tipo_comentario_fkey(*)
     `)
     .eq("id_establecimiento", id_establishment)
+    .order("id_incidente", { ascending: false });
   if (error) throw new Error(error.message);
 
   return data || [];
@@ -121,6 +124,7 @@ export async function getIncidentsbyEnterprise(id_enterprice: number): Promise<I
     .from("incidentes")
     .select(`*`)
     .eq("id_empresa", id_enterprice)
+    .order("id_incidente", { ascending: true });
   if (error) throw new Error(error.message);
 
   return data || [];
@@ -194,7 +198,8 @@ export async function getIncidentsReportbyEstablishment(idEstablishment: number)
       usuario_asignado:usuarios!incidentes_id_usuario_asignado_fkey(*),
       tipo_comentarios!incidentes_id_tipo_comentario_fkey(*)
     `)
-    .eq("id_establecimiento", idEstablishment);
+    .eq("id_establecimiento", idEstablishment)
+    .order("id_incidente", { ascending: true });
 
   if (error) throw new Error(error.message);
   return data || [];
@@ -224,9 +229,6 @@ export async function getIncident(id: number): Promise<Incidente[]> {
   if (error) throw new Error(error.message);
   return data ? [data] : [];
 }
-
-
-
 
 export async function insertIncident(ticket: Partial<Incidente>) {
   const { data, error } = await supabase

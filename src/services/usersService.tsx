@@ -34,6 +34,15 @@ export async function getUser(id: number): Promise<Usuario[]> {
   return data || [];
 }
 
+export async function getUserByEmail(email: string): Promise<Usuario[]> {
+  const { data, error } = await supabase
+    .from("usuarios")
+    .select(`*`)
+    .eq("correo", email)
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
 //OBTENER USUARIOS POR ESTABLECIMIENTO
 
 export async function getUsersByEstablishment(id: number): Promise<Usuario[]> {

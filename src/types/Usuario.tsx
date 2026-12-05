@@ -17,6 +17,7 @@ export interface Usuario {
     id_establecimiento?: number;
     uid:string;
     genero:string;
+    dni?:number;
 
     estado_usuarios?:{
         idestadousuario?:number;

@@ -196,7 +196,7 @@ export default function Incidents() {
 
         <button
           onClick={() => setOpenModal(true)}
-          className="mt-3 sm:mt-0 flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition shadow-sm cursor-pointer"
+          className="mt-3 sm:mt-0 flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium text-sm transition shadow-sm cursor-pointer"
         >
           <PlusIcon className="w-5 h-5" />
           Nuevo Incidente
