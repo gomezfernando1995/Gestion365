@@ -10,6 +10,19 @@ interface ModalModifyUserProps {
     onSubmitSuccess?: () => void;
 }
 
+const formatDateInput = (value?: string | Date | null): string => {
+    if (!value) return "";
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
+    }
+    const trimmed = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+        return trimmed.slice(0, 10);
+    }
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
+};
+
 export function ModalModifyUser({
     isOpen,
     onClose,
@@ -21,6 +34,7 @@ export function ModalModifyUser({
     const [celular, setCelular] = useState("");
     const [correo, setCorreo] = useState("");
     const [genero, setGenero] = useState("");
+    const [fechaNacimiento, setFechaNacimiento] = useState("");
     const [descripcion, setDescripcion] = useState("");
 
     // Campos descriptivos para los inputs de texto
@@ -40,12 +54,15 @@ export function ModalModifyUser({
             setEstadoUsuario(user.estado_usuarios?.descripcion || "");
             setRol(user.roles?.nombre || "");
             setGenero(user.genero || "");
+            setFechaNacimiento(formatDateInput(user.fecha_nacimiento));
             setCelular(user.celular || "");
             setDireccion(user.direccion || "");
         }
     }, [user]);
 
     if (!isOpen || !user) return null;
+
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -59,13 +76,17 @@ export function ModalModifyUser({
         setError(null);
 
         try {
-            // Usamos idusuario que es el nombre real de la columna en tu tabla de Supabase
             const userId = user.idusuario;
+            const parsedBirthDate = fechaNacimiento
+                ? new Date(`${fechaNacimiento}T00:00:00`)
+                : undefined;
+
             await updateUser(userId!, {
                 nombre,
                 apellido,
                 celular,
                 genero,
+                fecha_nacimiento: parsedBirthDate,
                 correo,
                 direccion,
                 idestadousuario: user.idestadousuario,
@@ -87,8 +108,7 @@ export function ModalModifyUser({
             if (onSubmitSuccess) {
                 onSubmitSuccess();
             }
-            window.location.reload()
-
+            window.location.reload();
         } catch (err: any) {
             console.error("Error al actualizar usuario:", err);
             setError(err.message || "Ocurrió un error al actualizar el usuario.");
@@ -109,7 +129,7 @@ export function ModalModifyUser({
                         </div>
                         <div>
                             <h3 className="text-lg font-bold text-gray-900">Editar Usuario</h3>
-                            <p className="text-xs text-gray-500">ID: #{user.idusuario || user.idusuario || "N/A"}</p>
+                            <p className="text-xs text-gray-500">ID: #{user.idusuario || "N/A"}</p>
                         </div>
                     </div>
                     <button
@@ -187,6 +207,17 @@ export function ModalModifyUser({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-1">
+                                Fecha de Nacimiento
+                            </label>
+                            <input
+                                type="date"
+                                value={fechaNacimiento}
+                                onChange={(e) => setFechaNacimiento(e.target.value)}
+                                className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">
                                 Sexo
                             </label>
                             <select
@@ -199,6 +230,9 @@ export function ModalModifyUser({
                                 <option value="Mujer">Mujer</option>
                             </select>
                         </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-1">
                                 Rol
@@ -212,9 +246,6 @@ export function ModalModifyUser({
                                 disabled
                             />
                         </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-1">
                                 Estado de Usuario
@@ -228,21 +259,20 @@ export function ModalModifyUser({
                                 disabled
                             />
                         </div>
-                        <div>
-                            <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                Dirección
-                            </label>
-                            <input
-                                type="text"
-                                value={direccion}
-                                onChange={(e) => setDireccion(e.target.value)}
-                                placeholder="Ej: Av. Corrientes 1234"
-                                className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                            />
-                        </div>
-
                     </div>
 
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1">
+                            Dirección
+                        </label>
+                        <input
+                            type="text"
+                            value={direccion}
+                            onChange={(e) => setDireccion(e.target.value)}
+                            placeholder="Ej: Av. Corrientes 1234"
+                            className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                        />
+                    </div>
 
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 mb-1">

@@ -5,7 +5,8 @@ import { supabase } from '../services/supabase';
 export default function ForgotPassword() {
   const [loginEmail, setLoginEmail] = useState('');
   const [dni, setDni] = useState('');
-  const [secondaryEmail, setSecondaryEmail] = useState('');
+  const [idusuario, setId] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -20,13 +21,20 @@ export default function ForgotPassword() {
       return;
     }
 
+    const idNumber = Number(idusuario.trim());
+    if (!Number.isSafeInteger(idNumber) || idNumber <= 0) {
+      setErrorMsg('Ingresa un número de ID válido.');
+      return;
+    }
+
     setLoading(true);
 
     try {
       const { error } = await supabase.rpc('verify_and_notify_entity_admin', {
         p_correo: loginEmail.trim().toLowerCase(),
+        p_idusuario: idNumber,
         p_dni: dniNumber,
-        p_correo_secundario: secondaryEmail.trim().toLowerCase() || null,
+        p_correo_contacto: contactEmail.trim().toLowerCase() || null,
       });
 
       if (error) throw error;
@@ -47,8 +55,8 @@ export default function ForgotPassword() {
           Restablecer contraseña
         </h2>
         <p className="mt-2 text-center text-sm text-gray-300">
-          Ingresa tu correo asignado, tu DNI y un correo secundario para que el
-          administrador pueda contactarte.
+          Ingresa tu correo asignado, tu ID de legajo, tu DNI y un correo de
+          contacto para notificar al administrador.
         </p>
       </div>
 
@@ -57,8 +65,8 @@ export default function ForgotPassword() {
           <div className="rounded-md bg-white/5 p-5 text-center outline-1 -outline-offset-1 outline-white/10 space-y-4">
             <p className="text-sm text-gray-100 leading-relaxed">
               Si los datos coinciden con una cuenta activa, el administrador de
-              tu entidad recibirá el aviso y podrá comunicarse al correo
-              secundario indicado.
+              tu entidad recibirá el aviso para gestionar el restablecimiento y
+              podrá comunicarse al correo indicado.
             </p>
             <Link
               to="/login"
@@ -99,6 +107,28 @@ export default function ForgotPassword() {
 
             <div>
               <label
+                htmlFor="id"
+                className="block text-sm font-medium text-gray-100"
+              >
+                ID Legajo
+              </label>
+              <div className="mt-2">
+                <input
+                  id="idusuario"
+                  name="idusuario"
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={idusuario}
+                  onChange={(e) => setId(e.target.value)}
+                  placeholder="Número de ID"
+                  className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
                 htmlFor="dni"
                 className="block text-sm font-medium text-gray-100"
               >
@@ -124,17 +154,17 @@ export default function ForgotPassword() {
                 htmlFor="secondary_email"
                 className="block text-sm font-medium text-gray-100"
               >
-                Correo secundario de contacto
+                Correo de contacto
               </label>
               <div className="mt-2">
                 <input
-                  id="secondary_email"
-                  name="secondary_email"
+                  id="contactEmail"
+                  name="contactEmail"
                   type="email"
                   required
                   autoComplete="email"
-                  value={secondaryEmail}
-                  onChange={(e) => setSecondaryEmail(e.target.value)}
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="contacto@ejemplo.com"
                   className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm"
                 />

@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import type { MensajeContacto, NuevoMensajePayload, Usuario } from '../types/Mailbox';
 
+
 export const mailBoxService = {
   async obtenerMensajesPorUsuario(idUsuario: number): Promise<MensajeContacto[]> {
     const { data, error } = await supabase

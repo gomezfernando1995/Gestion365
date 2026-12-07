@@ -1,8 +1,10 @@
 export interface Usuario {
     idUsuario?:number;
+    idusuario?:number;
     nombre: string;
     apellido: string;
     correo: string;
+    correo_recupero: string;
     celular:string;
     usuario: string;
     contrasenia: string;
@@ -18,7 +20,8 @@ export interface Usuario {
     uid:string;
     genero:string;
     dni?:number;
-
+    fecha_nacimiento:Date;
+created_at?: string;
     estado_usuarios?:{
         idestadousuario?:number;
         descripcion:string;

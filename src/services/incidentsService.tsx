@@ -1,6 +1,26 @@
 import { supabase } from "./supabase";
-
 import type { Incidente } from "../types/Incidente";
+
+export const RESOLVED_INCIDENT_STATUS_ID = 7;
+
+export async function getResolvedIncidentsCountByUser(): Promise<Record<number, number>> {
+  const { data, error } = await supabase
+    .from("incidentes")
+    .select("id_usuario_asignado")
+    .eq("id_estado_incidente", RESOLVED_INCIDENT_STATUS_ID);
+
+  if (error) throw new Error(error.message);
+
+  const counts: Record<number, number> = {};
+  for (const row of data || []) {
+    const userId = Number((row as { id_usuario_asignado?: number | string | null }).id_usuario_asignado);
+    if (!Number.isNaN(userId) && userId > 0) {
+      counts[userId] = (counts[userId] ?? 0) + 1;
+    }
+  }
+
+  return counts;
+}
 
 export async function getIncidents(): Promise<Incidente[]> {
   const { data, error } = await supabase

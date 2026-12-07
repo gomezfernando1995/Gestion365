@@ -8,6 +8,7 @@ import { getAllCompanies, type Companie } from "../services/companiesServices";
 import { getRolesByType, type Roles } from "../services/rolesService";
 import { createUser } from "../services/usersService";
 import { supabase } from "../services/supabase";
+import { useUsers } from "../hooks/useUsers";
 import Swal from "sweetalert2";
 
 import { getCurrentUserLocalStorage } from "../utils/auth";
@@ -19,16 +20,19 @@ interface UserModalProps {
 }
 
 const initialState: Usuario = {
+    fecha_nacimiento: new Date(),
     uid: "",
     nombre: "",
     apellido: "",
     correo: "",
+    correo_recupero: "",
     usuario: "",
     celular: "",
     genero: "",
     contrasenia: "",
     direccion: "",
     img: "",
+    dni: undefined,
     idestadousuario: 1,
     idrol: undefined,
     idlocalidad: undefined,
@@ -47,6 +51,8 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
     const [localities, setLocalities] = useState<Localities[]>([]);
     const [tipoPerfil, setTipoPerfil] = useState<number | null>(null);
     const [roles, setRoles] = useState<Roles[]>([]);
+
+    const { checkDuplicateEmailOrDni, checkingDuplicate } = useUsers();
 
     // Obtenemos los datos del usuario logueado de forma limpia con el helper
     const userLocalStorage = getCurrentUserLocalStorage();
@@ -111,8 +117,31 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
     }, [isOpen, idEstablecimiento]);
 
     const saveUser = async () => {
+        const cleanEmail = dataForm.correo.trim().toLowerCase();
+
+        if (!cleanEmail) {
+            Swal.fire("Atención", "Debes ingresar un correo electrónico.", "warning");
+            return;
+        }
+
+        try {
+            const duplicateError = await checkDuplicateEmailOrDni(cleanEmail, dataForm.dni);
+            if (duplicateError) {
+                Swal.fire("Dato duplicado", duplicateError, "warning");
+                return;
+            }
+        } catch (err) {
+            console.error("Error al verificar duplicados:", err);
+            Swal.fire(
+                "Error",
+                "No se pudo verificar si el correo o el DNI ya están registrados.",
+                "error"
+            );
+            return;
+        }
+
         const { data, error } = await supabase.auth.signUp({
-            email: dataForm.correo,
+            email: cleanEmail,
             password: dataForm.contrasenia || "123456",
         });
 
@@ -122,7 +151,11 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
         }
 
         const authUser = data.user;
-        const payload: any = { ...dataForm,id_establecimiento: dataForm.id_establecimiento };
+        const payload: any = {
+            ...dataForm,
+            correo: cleanEmail,
+            id_establecimiento: dataForm.id_establecimiento,
+        };
         if (payload.id_empresa === undefined) delete payload.id_empresa;
         if (payload.id_establecimiento === undefined) delete payload.id_establecimiento;
 
@@ -131,19 +164,19 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                 ...payload,
                 uid: authUser!.id,
                 contrasenia: "123456",
-                usuario: payload.correo.split("@")[0],
+                usuario: cleanEmail.split("@")[0],
             };
             await createUser(usuario);
             onClose();
             await Swal.fire({
                 title: "¡Usuario Guardado!",
-                text: `El usuario #${dataForm.correo} fue agregado correctamente.`,
+                text: `El usuario #${cleanEmail} fue agregado correctamente.`,
                 icon: "success",
                 confirmButtonText: "Aceptar",
                 confirmButtonColor: "#2563eb",
                 customClass: { popup: "rounded-2xl" },
             });
-            window.location.reload()
+            window.location.reload();
         } catch (err) {
             Swal.fire("Error", "Error al guardar usuario en la base de datos ❌", "error");
         }
@@ -276,6 +309,22 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                                     className="w-full border rounded-md px-3 py-2"
                                 />
                             </div>
+                            <div>
+                                <label className="block mb-2 font-semibold">Dni</label>
+                                <input
+                                    type="number"
+                                    name="dni"
+                                    value={dataForm.dni ?? ""}
+                                    onChange={(e) =>
+                                        setDataForm({
+                                            ...dataForm,
+                                            dni: e.target.value ? Number(e.target.value) : undefined,
+                                        })
+                                    }
+                                    placeholder="Ingrese Dni..."
+                                    className="w-full border rounded-md px-3 py-2"
+                                />
+                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6 mt-4">
@@ -287,6 +336,19 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                                     value={dataForm.correo}
                                     onChange={(e) => setDataForm({ ...dataForm, correo: e.target.value })}
                                     placeholder="Ingrese correo electrónico..."
+                                    className="w-full border rounded-md px-3 py-2"
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-6 mt-4">
+                            <div>
+                                <label className="block mb-2 font-semibold">Correo Recupero</label>
+                                <input
+                                    type="email"
+                                    name="correo_recupero"
+                                    value={dataForm.correo_recupero || ""}
+                                    onChange={(e) => setDataForm({ ...dataForm, correo_recupero: e.target.value })}
+                                    placeholder="Ingrese correo electrónico personal del usuario..."
                                     className="w-full border rounded-md px-3 py-2"
                                 />
                             </div>
@@ -372,9 +434,10 @@ export default function ModalNewUser({ isOpen, onClose }: UserModalProps) {
                     </button>
                     <button
                         onClick={saveUser}
-                        className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors duration-200 font-medium"
+                        disabled={checkingDuplicate}
+                        className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 transition-colors duration-200 font-medium"
                     >
-                        Guardar
+                        {checkingDuplicate ? "Verificando..." : "Guardar"}
                     </button>
                 </div>
             </div>

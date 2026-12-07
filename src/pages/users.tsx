@@ -4,12 +4,14 @@ import {
   MagnifyingGlassIcon,
   EllipsisVerticalIcon,
   KeyIcon,
+  ShieldCheckIcon,
 } from "@heroicons/react/24/solid";
 
 import { useUsers } from "../hooks/useUsers";
 import Loader from "../components/Loader";
 import ModalNewUser from "../components/ModalNewUser";
 import ModalChangePassword from "../components/ModalNewPassword";
+import ModalChangeRole from "../components/ModalChangeRole";
 
 export default function Users() {
   const { users = [], loadingUsers } = useUsers();
@@ -18,6 +20,7 @@ export default function Users() {
   const navigate = useNavigate();
   const userLocalStorage = JSON.parse(localStorage.getItem("currentUser") || "{}");
   const [userToResetPassword, setUserToResetPassword] = useState<any | null>(null);
+  const [userToChangeRole, setUserToChangeRole] = useState<any | null>(null);
   const [openMenu, setOpenMenu] = useState<{
     user: any;
     top: number;
@@ -31,7 +34,7 @@ export default function Users() {
 
   const showEmpresaColumn =
     userLocalStorage?.idrol === 6 || userLocalStorage?.idrol === 13;
-  const colCount = showEmpresaColumn ? 9 : 8;
+  const colCount = showEmpresaColumn ? 10 : 9;
 
   // Filtrado de usuarios memorizado para optimizar rendimiento
   const filteredUsers = useMemo(() => {
@@ -54,6 +57,7 @@ export default function Users() {
       const estado = u.estado_usuarios?.descripcion?.toLowerCase() || "";
       const establecimiento = u.establecimientos?.nombre?.toLowerCase() || "";
       const empresa = u.empresas?.nombre?.toLowerCase() || "";
+      const dni = u.dni?.toString() || "";
 
       return (
         id.includes(term) ||
@@ -63,11 +67,11 @@ export default function Users() {
         rol.includes(term) ||
         estado.includes(term) ||
         establecimiento.includes(term) ||
-        empresa.includes(term)
+        empresa.includes(term) ||
+        dni.includes(term)
       );
     });
   }, [users, searchTerm, userLocalStorage.idusuario]);
-
 
   useEffect(() => {
     if (!openMenu) return;
@@ -84,7 +88,6 @@ export default function Users() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [openMenu]);
-
 
   if (loadingUsers) {
     return (
@@ -239,9 +242,23 @@ export default function Users() {
             <KeyIcon className="h-4 w-4 text-amber-500" />
             <span>Cambiar clave</span>
           </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setUserToChangeRole(openMenu.user);
+                setOpenMenu(null);
+              }}
+              className="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer"
+            >
+              <ShieldCheckIcon className="h-4 w-4 text-blue-500" />
+              <span>Cambiar rol</span>
+            </button>
+          )}
         </div>
-        
       )}
+
       {/* Modal Nuevo Usuario */}
       <ModalNewUser
         isOpen={openModal}
@@ -253,6 +270,10 @@ export default function Users() {
       <ModalChangePassword
         user={userToResetPassword}
         onClose={() => setUserToResetPassword(null)}
+      />
+      <ModalChangeRole
+        user={userToChangeRole}
+        onClose={() => setUserToChangeRole(null)}
       />
     </div>
   );

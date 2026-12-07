@@ -20,6 +20,7 @@ interface IncidentModalProps {
 
 export default function IncidentModal({ isOpen, onClose }: IncidentModalProps) {
 
+    const ACTIVE_USER_STATUS_ID = 1;
     const initialForm = {
         id_empresa: undefined,
         id_establecimiento: undefined,
@@ -37,7 +38,6 @@ export default function IncidentModal({ isOpen, onClose }: IncidentModalProps) {
         id_usuario_asignado: undefined,
         id_categoria_incidente: 1,
     };
-
     const [dataForm, setDataForm] = useState<Incidente>(initialForm);
     const [incidentPriority, setIncidentPriority] = useState<IncidentPriority[]>();
     const [type, setType] = useState<TypeTicket[]>();
@@ -50,6 +50,10 @@ export default function IncidentModal({ isOpen, onClose }: IncidentModalProps) {
     // Estados para usuarios asignables
     const [assignableUsers, setAssignableUsers] = useState<any[]>([]);
     const [loadingUsers, setLoadingUsers] = useState<boolean>(false);
+
+    function isActiveUser(u: any): boolean {
+    return Number(u?.idestadousuario) === ACTIVE_USER_STATUS_ID;
+}
 
 
     // USER LOCALSTORAGE
@@ -149,37 +153,41 @@ export default function IncidentModal({ isOpen, onClose }: IncidentModalProps) {
         }
     };
 
-    useEffect(() => {
-        if (!userLocal) return;
+   useEffect(() => {
+    if (!userLocal) return;
 
-        const fetchAndFilterUsers = async () => {
-            setLoadingUsers(true);
-            try {
-                // SuperAdmin / Tester Global ven a todos
-                if (userLocal.id_empresa === null && userLocal.id_establecimiento === null) {
-                    const allUsers = await getUsers();
-                    setAssignableUsers(allUsers);
-                }
-                // Empresa: Obtiene sus usuarios y los de sus establecimientos
-                else if (userLocal.id_empresa) {
-                    const companyUsers = await getUsersByEnterpriseAndItsEstablishments(userLocal.id_empresa);
-                    setAssignableUsers(companyUsers);
-                }
-                // Usuario restringido a un solo establecimiento
-                else if (userLocal.id_establecimiento) {
-                    const allUsers = await getUsers();
-                    const filtered = allUsers.filter((u: any) => u.id_establecimiento === userLocal.id_establecimiento);
-                    setAssignableUsers(filtered);
-                }
-            } catch (error) {
-                console.error("Error al cargar usuarios:", error);
-            } finally {
-                setLoadingUsers(false);
+    const fetchAndFilterUsers = async () => {
+        setLoadingUsers(true);
+        try {
+            let scopedUsers: any[] = [];
+
+            // SuperAdmin / Tester Global ven a todos
+            if (userLocal.id_empresa === null && userLocal.id_establecimiento === null) {
+                scopedUsers = await getUsers();
             }
-        };
-        
-        fetchAndFilterUsers();
-    }, [userLocal]);
+            // Empresa: Obtiene sus usuarios y los de sus establecimientos
+            else if (userLocal.id_empresa) {
+                scopedUsers = await getUsersByEnterpriseAndItsEstablishments(userLocal.id_empresa);
+            }
+            // Usuario restringido a un solo establecimiento
+            else if (userLocal.id_establecimiento) {
+                const allUsers = await getUsers();
+                scopedUsers = (allUsers || []).filter(
+                    (u: any) => u.id_establecimiento === userLocal.id_establecimiento
+                );
+            }
+
+            setAssignableUsers((scopedUsers || []).filter(isActiveUser));
+        } catch (error) {
+            console.error("Error al cargar usuarios:", error);
+            setAssignableUsers([]);
+        } finally {
+            setLoadingUsers(false);
+        }
+    };
+
+    fetchAndFilterUsers();
+}, [userLocal]);
 
     if (!isOpen) return null;
 
@@ -349,7 +357,7 @@ export default function IncidentModal({ isOpen, onClose }: IncidentModalProps) {
                         <option value="">Sin asignar (Opcional)</option>
                         {assignableUsers.map((u) => (
                             <option key={u.idusuario} value={u.idusuario}>
-                                {u.nombre} ({u.usuario})- Establecimiento N°{u.id_establecimiento}
+                                {u.nombre} ({u.usuario})- Establecimiento N°{u.id_establecimiento} - {u.roles.nombre}
                             </option>
                         ))}
                     </select>

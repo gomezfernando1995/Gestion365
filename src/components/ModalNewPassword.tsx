@@ -50,6 +50,8 @@ export default function ModalChangePassword({
 
     setSaving(true);
     try {
+
+      
       // Llama a tu Edge Function con service_role para actualizar auth.users
       const { error } = await supabase.functions.invoke("reset-user-password", {
         body: {
@@ -60,7 +62,6 @@ export default function ModalChangePassword({
       });
 
       if (error) throw error;
-
       setSuccessMsg("Contraseña actualizada correctamente.");
       onSuccess?.();
       setTimeout(() => {
@@ -75,6 +76,7 @@ export default function ModalChangePassword({
   };
 
   return (
+    
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
         <h2 className="text-lg font-bold text-gray-900">
@@ -85,6 +87,7 @@ export default function ModalChangePassword({
           <span className="font-semibold text-gray-800">
             {user.nombre || ""} {user.apellido || ""}
           </span>{" "}
+         
           ({user.correo})
         </p>
 

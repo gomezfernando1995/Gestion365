@@ -270,7 +270,7 @@ export default function UserDetails() {
         onClose={() => setOpenSendMessage(false)}
         name={`${user?.nombre || ""} ${user?.apellido || ""}`.trim() || "Usuario"}
         email={user?.correo}
-        idUsuarioDestino={user?.idusuario}
+        idUsuarioDestino={user?.idUsuario}
       />
 
     </div>
