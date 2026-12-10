@@ -50,8 +50,6 @@ export default function ModalChangePassword({
 
     setSaving(true);
     try {
-
-      
       // Llama a tu Edge Function con service_role para actualizar auth.users
       const { error } = await supabase.functions.invoke("reset-user-password", {
         body: {

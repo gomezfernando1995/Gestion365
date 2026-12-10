@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { XMarkIcon, ComputerDesktopIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
 import { insertStation } from "../services/stationsService";
@@ -12,7 +12,8 @@ interface ModalAltaPuestoProps {
     isOpen: boolean;
     onClose: () => void;
     idEstablecimiento?: number;
-    sectores?: SectorOption[]; // Recibe la lista desde la vista padre
+    sectores?: SectorOption[];
+    onSubmitSuccess?: () => void;
 }
 
 export function ModalAltaPuesto({
@@ -20,7 +21,7 @@ export function ModalAltaPuesto({
     onClose,
     idEstablecimiento,
     sectores = [],
-
+    onSubmitSuccess,
 }: ModalAltaPuestoProps) {
     const [id_sector, setSector] = useState<string>("");
     const [puesto_red, setPuestoRed] = useState<string>("");
@@ -32,7 +33,20 @@ export function ModalAltaPuesto({
 
     if (!isOpen) return null;
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const resetForm = () => {
+        setSector("");
+        setPuestoRed("");
+        setTel("");
+        setDescripcion("");
+        setError(null);
+    };
+
+    const handleClose = () => {
+        resetForm();
+        onClose();
+    };
+
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
 
         if (!id_sector) {
@@ -55,18 +69,15 @@ export function ModalAltaPuesto({
 
         try {
             await insertStation({
-                puesto_red,
-                telefono,
-                descripcion,
+                puesto_red: puesto_red.trim(),
+                telefono: telefono.trim(),
+                descripcion: descripcion.trim(),
                 id_sector: Number(id_sector),
             });
 
-            // Limpiar campos
-            setSector("");
-            setPuestoRed("");
-            setTel("");
-            setDescripcion("");
+            resetForm();
             onClose();
+            onSubmitSuccess?.();
 
             await Swal.fire({
                 title: "¡Puesto Guardado!",
@@ -78,10 +89,9 @@ export function ModalAltaPuesto({
                     popup: "rounded-2xl",
                 },
             });
-            window.location.reload()
         } catch (err: any) {
             console.error("Error al crear puesto:", err);
-            setError(err.message || "Ocurrió un error al guardar el puesto.");
+            setError(err?.message || "Ocurrió un error al guardar el puesto.");
         } finally {
             setLoading(false);
         }
@@ -90,7 +100,6 @@ export function ModalAltaPuesto({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
             <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/50">
                     <div className="flex items-center gap-2">
@@ -101,8 +110,9 @@ export function ModalAltaPuesto({
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                        onClick={handleClose}
+                        disabled={loading}
+                        className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition cursor-pointer disabled:opacity-50"
                     >
                         <XMarkIcon className="w-5 h-5" />
                     </button>
@@ -183,8 +193,9 @@ export function ModalAltaPuesto({
                     <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
                         <button
                             type="button"
-                            onClick={onClose}
-                            className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition cursor-pointer"
+                            onClick={handleClose}
+                            disabled={loading}
+                            className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition cursor-pointer disabled:opacity-50"
                         >
                             Cancelar
                         </button>
@@ -197,7 +208,6 @@ export function ModalAltaPuesto({
                         </button>
                     </div>
                 </form>
-
             </div>
         </div>
     );

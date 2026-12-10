@@ -8,6 +8,7 @@ import {
 } from "@heroicons/react/24/solid";
 import type { Equipment } from "../services/equipmentService";
 import { useIncidentByEquipment } from "../hooks/useIncidents";
+import { getEstadoConfig } from "../hooks/useEquipment"; // Ajustá la ruta si está en otra carpeta
 
 interface EquipmentDetailViewProps {
   equipo: Equipment;
@@ -16,48 +17,64 @@ interface EquipmentDetailViewProps {
 }
 
 export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps) {
-  
-  // Hook personalizado para obtener o filtrar incidentes por equipo si es necesario
-  const { incidentsByEquipment } = useIncidentByEquipment(equipo?.id_equipo);
+   const equipoId = equipo?.id_equipo;
+  const { incidentsByEquipment } = useIncidentByEquipment(equipoId);
 
-  // Usar los incidentes del hook si están disponibles, de lo contrario usar equipo.incidentes
-  const incidentesList = incidentsByEquipment || equipo?.incidentes || [];
+  const incidentesList = useMemo(
+    () => incidentsByEquipment ?? equipo?.incidentes ?? [],
+    [incidentsByEquipment, equipo?.incidentes]
+  );
 
   // Cálculo automático de disponibilidad basado en la cantidad de incidentes y tiempo de inactividad
   const disponibilidad = useMemo(() => {
     const horasPlanificadas = 720; // Base de 30 días
-    const totalDowntime = incidentesList.length * 2.0; 
+    const totalDowntime = incidentesList.length * 2.0;
     const tiempoOperativo = horasPlanificadas - totalDowntime;
     const porcentaje = (tiempoOperativo / horasPlanificadas) * 100;
     return Math.max(0, porcentaje).toFixed(1);
   }, [incidentesList]);
 
+
+ 
+
   if (!equipo) return null;
+
+  const estadoInfo = getEstadoConfig(equipo.id_estado_equipo);
 
   return (
     <div className="col-span-12 lg:col-span-12 bg-gray-50 p-2 text-sm space-y-4 animate-fadeIn">
-      
       {/* Header superior */}
-    
 
       {/* Grid Principal: Fichas técnicas + Panel Lateral */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        
         {/* Columna Izquierda (3/4) */}
         <div className="lg:col-span-3 space-y-4">
-          
           {/* Tarjetas de Información Superior */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            
             {/* Tarjeta 1: Ficha Técnica */}
             <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
               <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                 <CpuChipIcon className="h-4 w-4 text-gray-500" /> Información Técnica
               </h2>
               <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between"><span className="text-gray-500">Marca/Modelo:</span> <span className="font-semibold text-gray-800">{equipo.marca} {equipo.modelo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">Tipo:</span> <span className="font-semibold text-gray-800">{equipo.tipo_equipos?.descripcion || "Genérico"}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">IP:</span> <span className="font-semibold text-blue-600">{equipo.direccion_ip || "—"}</span></div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Marca/Modelo:</span>{" "}
+                  <span className="font-semibold text-gray-800">
+                    {equipo.marca} {equipo.modelo}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Tipo:</span>{" "}
+                  <span className="font-semibold text-gray-800">
+                    {equipo.tipo_equipos?.descripcion || "Genérico"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">IP:</span>{" "}
+                  <span className="font-semibold text-blue-600">
+                    {equipo.direccion_ip || "—"}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -67,8 +84,18 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
                 <BuildingOfficeIcon className="h-4 w-4 text-gray-500" /> Ubicación
               </h2>
               <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between"><span className="text-gray-500">Sector:</span> <span className="font-semibold text-gray-800 text-right">{equipo.sector?.nombre || "Sector Asignado"}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">Descripción:</span> <span className="font-medium text-gray-700">{equipo.descripcion || "—"}</span></div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Sector:</span>{" "}
+                  <span className="font-semibold text-gray-800 text-right">
+                    {equipo.sector?.nombre || "Sector Asignado"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Descripción:</span>{" "}
+                  <span className="font-medium text-gray-700">
+                    {equipo.descripcion || "—"}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -78,14 +105,25 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
                 <WrenchScrewdriverIcon className="h-4 w-4 text-gray-500" /> Estado Actual
               </h2>
               <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-500">ID de Estado:</span> 
-                  <span className="px-2 py-0.5 bg-green-100 text-green-700 font-semibold rounded text-xs">Código #{equipo.id_estado_equipo}</span>
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-gray-500">Estado:</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 border font-semibold rounded-full text-xs ${estadoInfo.color}`}
+                  >
+                    {estadoInfo.icon}
+                    {estadoInfo.texto}
+                  </span>
                 </div>
-                <div className="flex justify-between"><span className="text-gray-500">Fecha de Alta:</span> <span className="font-medium text-gray-600">{new Date(equipo.fecha_alta).toLocaleDateString("es-AR")}</span></div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Fecha de Alta:</span>{" "}
+                  <span className="font-medium text-gray-600">
+                    {equipo.fecha_alta
+                      ? new Date(equipo.fecha_alta).toLocaleDateString("es-AR")
+                      : "—"}
+                  </span>
+                </div>
               </div>
             </div>
-
           </div>
 
           {/* Historial de Incidentes Atendidos */}
@@ -108,23 +146,38 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
                 <tbody className="divide-y divide-gray-200 text-xs">
                   {incidentesList.length > 0 ? (
                     incidentesList.map((inc: any) => (
-                      <tr key={inc.id_incidente} className="hover:bg-blue-50 transition-colors">
+                      <tr
+                        key={inc.id_incidente}
+                        className="hover:bg-blue-50 transition-colors"
+                      >
                         <td className="p-2.5 text-center text-gray-500">
-                          {inc.created_at ? new Date(inc.created_at).toLocaleDateString("es-AR") : "—"}
+                          {inc.created_at
+                            ? new Date(inc.created_at).toLocaleDateString("es-AR")
+                            : "—"}
                         </td>
-                        <td className="p-2.5 text-center font-semibold text-gray-700">#{inc.id_incidente}</td>
-                        <td className="p-2.5 font-medium text-gray-900">{inc.titulo || inc.descripcion}</td>
-                        <td className="p-2.5 text-center text-gray-700">{inc.usuario_asignado?.nombre || "Sin asignar"}</td>
+                        <td className="p-2.5 text-center font-semibold text-gray-700">
+                          #{inc.id_incidente}
+                        </td>
+                        <td className="p-2.5 font-medium text-gray-900">
+                          {inc.titulo || inc.descripcion}
+                        </td>
+                        <td className="p-2.5 text-center text-gray-700">
+                          {inc.usuario_asignado?.nombre || "Sin asignar"}
+                        </td>
                         <td className="p-2.5 text-center">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 rounded text-[11px] font-semibold">
-                            <CheckCircleIcon className="h-3.5 w-3.5" /> {inc.estado_incidentes?.descripcion || "Registrado"}
+                            <CheckCircleIcon className="h-3.5 w-3.5" />{" "}
+                            {inc.estado_incidentes?.descripcion || "Registrado"}
                           </span>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-gray-400 italic">
+                      <td
+                        colSpan={5}
+                        className="py-8 text-center text-gray-400 italic"
+                      >
                         No hay incidentes registrados para este equipo.
                       </td>
                     </tr>
@@ -133,7 +186,6 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
               </table>
             </div>
           </div>
-
         </div>
 
         {/* Columna Derecha (Sidebar de Métricas) */}
@@ -144,20 +196,31 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
             </h2>
 
             <div className="bg-gray-50 p-3 rounded-xl mb-3">
-              <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">TOTAL DE INCIDENTES</span>
-              <p className="text-2xl font-bold text-blue-600">{incidentesList.length} <span className="text-xs font-normal text-gray-500">tickets</span></p>
+              <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
+                TOTAL DE INCIDENTES
+              </span>
+              <p className="text-2xl font-bold text-blue-600">
+                {incidentesList.length}{" "}
+                <span className="text-xs font-normal text-gray-500">tickets</span>
+              </p>
             </div>
 
             <div className="bg-gray-50 p-3 rounded-xl">
-              <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">DISPONIBILIDAD</span>
-              <p className="text-2xl font-bold text-green-600">{disponibilidad}%</p>
+              <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
+                DISPONIBILIDAD
+              </span>
+              <p className="text-2xl font-bold text-green-600">
+                {disponibilidad}%
+              </p>
               <div className="w-full bg-gray-200 h-2 rounded-full mt-2 overflow-hidden">
-                <div className="bg-green-500 h-2 rounded-full transition-all duration-500" style={{ width: `${disponibilidad}%` }}></div>
+                <div
+                  className="bg-green-500 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${disponibilidad}%` }}
+                ></div>
               </div>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
