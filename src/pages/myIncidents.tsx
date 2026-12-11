@@ -6,6 +6,98 @@ import { getCurrentUserLocalStorage } from "../utils/auth";
 import { useIncidentes } from "../hooks/useIncidents";
 import { useNavigate } from "react-router-dom";
 
+function MyIncidentsSkeleton() {
+    return (
+        <div className="overflow-y-auto flex flex-col xl:flex-row gap-4 p-4 bg-gray-100 min-h-screen text-sm animate-pulse">
+            {/* Columna Principal */}
+            <div className="flex-1 space-y-4">
+                {/* Cabecera */}
+                <div className="bg-white p-4 rounded-2xl shadow-sm space-y-2">
+                    <div className="h-6 w-44 bg-gray-200 rounded-lg" />
+                    <div className="h-3.5 w-72 bg-gray-100 rounded-md" />
+                </div>
+
+                {/* Pestañas */}
+                <div className="bg-white rounded-2xl shadow-sm p-2 grid grid-cols-2 sm:grid-cols-4 gap-2 border border-gray-100">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="h-8 bg-gray-100 rounded-xl" />
+                    ))}
+                </div>
+
+                {/* Buscador y Tabla */}
+                <div className="bg-white rounded-2xl shadow-sm p-4 space-y-4">
+                    <div className="h-9 w-full bg-gray-100 rounded-xl" />
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse min-w-150">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    {Array.from({ length: 7 }).map((_, i) => (
+                                        <th key={i} className="p-3">
+                                            <div className="h-3 w-16 mx-auto bg-gray-200 rounded" />
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {Array.from({ length: 6 }).map((_, rowIdx) => (
+                                    <tr key={rowIdx}>
+                                        <td className="p-3">
+                                            <div className="h-3.5 w-16 mx-auto bg-gray-100 rounded" />
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="h-3.5 w-10 mx-auto bg-gray-200 rounded" />
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="h-5 w-14 mx-auto bg-gray-100 rounded-full" />
+                                        </td>
+                                        <td className="p-3 space-y-1.5">
+                                            <div className="h-3.5 w-3/4 bg-gray-200 rounded" />
+                                            <div className="h-2.5 w-1/2 bg-gray-100 rounded" />
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="flex items-center justify-center gap-1.5">
+                                                <div className="w-5 h-5 rounded-full bg-gray-200" />
+                                                <div className="h-3 w-20 bg-gray-100 rounded" />
+                                            </div>
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="h-3 w-20 mx-auto bg-gray-100 rounded" />
+                                        </td>
+                                        <td className="p-3">
+                                            <div className="h-5 w-16 mx-auto bg-gray-200 rounded-full" />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {/* Columna Derecha (Métricas y SLA) */}
+            <div className="w-full xl:w-80 space-y-4">
+                <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                    <div className="h-3.5 w-40 bg-gray-200 rounded" />
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="bg-gray-50 p-3 rounded-xl space-y-2">
+                            <div className="h-2.5 w-24 bg-gray-200 rounded" />
+                            <div className="h-7 w-16 bg-gray-200 rounded" />
+                        </div>
+                    ))}
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                    <div className="h-3.5 w-36 mx-auto bg-gray-200 rounded" />
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="h-16 w-full bg-gray-100 rounded-xl" />
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function MyIncidents() {
     const [activeTab, setActiveTab] = useState<"asignados" | "creados" | "resueltos" | "todos">("asignados");
     const [searchTerm, setSearchTerm] = useState("");
@@ -14,7 +106,7 @@ export default function MyIncidents() {
     const currentUser = getCurrentUserLocalStorage();
     const currentUserId = currentUser?.idusuario;
 
-    const { incidents, incidentsByUser } = useIncidentes();
+    const { incidents, incidentsByUser, loadingIncidents } = useIncidentes();
 
     const userIncidents = useMemo(() => {
         if (incidentsByUser && incidentsByUser.length > 0) {
@@ -82,11 +174,7 @@ export default function MyIncidents() {
 
     const counts = useMemo(() => {
         return {
-            asignados: userIncidents.filter(i => {
-                //const estado = i.estado_incidentes?.descripcion?.toLowerCase() || "";
-                // const isResuelto = estado.includes("resuelto") || estado.includes("cerrado") || estado.includes("cancelado");
-                return i.id_usuario_asignado === currentUserId;
-            }).length,
+            asignados: userIncidents.filter(i => i.id_usuario_asignado === currentUserId).length,
             creados: userIncidents.filter(i => i.id_usuario_reporta === currentUserId).length,
             resueltos: userIncidents.filter(i => {
                 const estado = i.estado_incidentes?.descripcion?.toLowerCase() || "";
@@ -125,6 +213,10 @@ export default function MyIncidents() {
 
         return Number(((resueltosAsignados / todos) * 100).toFixed(1));
     }, [userIncidents, currentUserId]);
+
+    if (loadingIncidents) {
+        return <MyIncidentsSkeleton />;
+    }
 
     return (
         <div className="overflow-y-auto flex flex-col xl:flex-row gap-4 p-4 bg-gray-100 min-h-screen text-sm">
@@ -200,7 +292,7 @@ export default function MyIncidents() {
                                     <th className="p-3 text-center">Estado</th>
                                 </tr>
                             </thead>
-                            <tbody className=" overflow-y-auto divide-y divide-gray-100 text-xs">
+                            <tbody className="overflow-y-auto divide-y divide-gray-100 text-xs">
                                 {incidentesFiltrados.length > 0 ? (
                                     incidentesFiltrados.map((inc) => (
                                         <tr key={inc.id_incidente} onClick={() => navigate(`/incidents/${inc.id_incidente}`)} className="hover:bg-blue-50/50 transition-colors cursor-pointer">

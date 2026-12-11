@@ -34,6 +34,7 @@ export interface createEquipment {
   id_estado_equipo: number;
   id_puesto: number;
   id_tipo_equipo: number;
+  fecha_alta: string;
  
 }
 

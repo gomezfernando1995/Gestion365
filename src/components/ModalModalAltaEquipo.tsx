@@ -79,6 +79,7 @@ export function ModalAltaEquipo({
                 id_puesto: Number(id_puesto),
                 id_tipo_equipo: Number(id_tipo_equipo),
                 id_estado_equipo: Number(id_estado_equipo),
+                fecha_alta: new Date().toISOString()
             });
 
 

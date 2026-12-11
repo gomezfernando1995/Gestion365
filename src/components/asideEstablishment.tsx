@@ -40,7 +40,7 @@ export const AsideEstablishmentDetail: React.FC<AsideEstablishmentDetailProps> =
     const userLocalStorage = getCurrentUserLocalStorage();
     const idRol = userLocalStorage?.idrol;
     const isAdmin = idRol === 6 || idRol === 13 || idRol === 2;
-    
+
     // =========================================================
     // 1. VISTA CUANDO LA PESTAÑA ES "Historial Incidentes"
     // =========================================================
@@ -216,8 +216,13 @@ export const AsideEstablishmentDetail: React.FC<AsideEstablishmentDetailProps> =
                                                         <div className="flex items-center gap-1">
                                                             {onEditEquipo && isAdmin && (
                                                                 <button
-                                                                    onClick={() => onEditEquipo(equipo)}
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        onEditEquipo(equipo);
+                                                                    }}
                                                                     className="p-0.5 text-gray-400 hover:text-blue-600"
+                                                                    title="Editar Equipo"
                                                                 >
                                                                     <PencilSquareIcon className="w-3 h-3" />
                                                                 </button>

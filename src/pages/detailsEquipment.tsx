@@ -1,23 +1,28 @@
 import { useMemo } from "react";
+import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import {
   CpuChipIcon,
   CheckCircleIcon,
   WrenchScrewdriverIcon,
   BuildingOfficeIcon,
-  ClockIcon
+  ClockIcon,
 } from "@heroicons/react/24/solid";
 import type { Equipment } from "../services/equipmentService";
 import { useIncidentByEquipment } from "../hooks/useIncidents";
-import { getEstadoConfig } from "../hooks/useEquipment"; // Ajustá la ruta si está en otra carpeta
+import { getEstadoConfig } from "../hooks/useEquipment";
+import dayjs from "dayjs";
 
 interface EquipmentDetailViewProps {
   equipo: Equipment;
   onBack: () => void;
-  onRegisterIncident: () => void;
+  onRegisterIncident?: () => void;
 }
 
-export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps) {
-   const equipoId = equipo?.id_equipo;
+export default function EquipmentDetailView({
+  equipo,
+  onBack,
+}: EquipmentDetailViewProps) {
+  const equipoId = equipo?.id_equipo;
   const { incidentsByEquipment } = useIncidentByEquipment(equipoId);
 
   const incidentesList = useMemo(
@@ -34,16 +39,37 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
     return Math.max(0, porcentaje).toFixed(1);
   }, [incidentesList]);
 
-
- 
-
   if (!equipo) return null;
 
   const estadoInfo = getEstadoConfig(equipo.id_estado_equipo);
 
   return (
     <div className="col-span-12 lg:col-span-12 bg-gray-50 p-2 text-sm space-y-4 animate-fadeIn">
-      {/* Header superior */}
+      {/* Navbar / Header Superior */}
+      <nav className="w-full bg-white border border-gray-200 rounded-2xl shadow-sm">
+        <div className="flex items-center justify-between px-4 py-3 gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Volver"
+              title="Volver"
+              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeftIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+            </button>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <CpuChipIcon className="h-6 w-6 text-blue-600 shrink-0" />
+              <h1 className="text-sm sm:text-lg font-bold text-gray-900 truncate">
+                Equipo #{equipo.id_equipo} | {equipo.nombre || "Sin nombre"} | Serie:{" "}
+                {equipo.numero_serie || "S/N"}
+              </h1>
+            </div>
+          </div>
+
+        </div>
+      </nav>
 
       {/* Grid Principal: Fichas técnicas + Panel Lateral */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
@@ -117,9 +143,7 @@ export default function EquipmentDetailView({ equipo }: EquipmentDetailViewProps
                 <div className="flex justify-between">
                   <span className="text-gray-500">Fecha de Alta:</span>{" "}
                   <span className="font-medium text-gray-600">
-                    {equipo.fecha_alta
-                      ? new Date(equipo.fecha_alta).toLocaleDateString("es-AR")
-                      : "—"}
+                    {equipo.fecha_alta? dayjs(equipo.fecha_alta).format("DD-MM-YYYY") : "—"}
                   </span>
                 </div>
               </div>

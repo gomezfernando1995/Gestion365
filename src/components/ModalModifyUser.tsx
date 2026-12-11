@@ -34,6 +34,7 @@ export function ModalModifyUser({
     const [celular, setCelular] = useState("");
     const [correo, setCorreo] = useState("");
     const [genero, setGenero] = useState("");
+    const [dni, setDni] = useState("");
     const [fechaNacimiento, setFechaNacimiento] = useState("");
     const [descripcion, setDescripcion] = useState("");
 
@@ -56,6 +57,7 @@ export function ModalModifyUser({
             setGenero(user.genero || "");
             setFechaNacimiento(formatDateInput(user.fecha_nacimiento));
             setCelular(user.celular || "");
+            setDni(user.dni || "");
             setDireccion(user.direccion || "");
         }
     }, [user]);
@@ -88,6 +90,7 @@ export function ModalModifyUser({
                 genero,
                 fecha_nacimiento: parsedBirthDate,
                 correo,
+                dni: dni.toString().trim() ? Number(dni.toString().trim()) : undefined,
                 direccion,
                 idestadousuario: user.idestadousuario,
                 idrol: user.idrol,
@@ -260,18 +263,31 @@ export function ModalModifyUser({
                             />
                         </div>
                     </div>
-
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-1">
-                            Dirección
-                        </label>
-                        <input
-                            type="text"
-                            value={direccion}
-                            onChange={(e) => setDireccion(e.target.value)}
-                            placeholder="Ej: Av. Corrientes 1234"
-                            className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                        />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">
+                                Dirección
+                            </label>
+                            <input
+                                type="text"
+                                value={direccion}
+                                onChange={(e) => setDireccion(e.target.value)}
+                                placeholder="Ej: Av. Corrientes 1234"
+                                className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">
+                                Dni
+                            </label>
+                            <input
+                                type="number"
+                                value={dni}
+                                onChange={(e) => setDni(e.target.value)}
+                                placeholder="Ej: Numero "
+                                className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                            />
+                        </div>
                     </div>
 
                     <div>
@@ -306,7 +322,7 @@ export function ModalModifyUser({
                     </div>
                 </form>
 
-            </div>
-        </div>
+            </div >
+        </div >
     );
 }
